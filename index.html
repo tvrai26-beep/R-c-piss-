@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion Transactions - PDF Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Bibliothèque pour générer PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
+            color: #f0f0f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #001f5c, #003087);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            border-bottom: 3px solid #00b894;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .header h1 i {
+            color: #00b894;
+            margin: 0 15px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .form-section, .preview-section {
+            background-color: #2a2a2a;
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid #444;
+        }
+        
+        .section-title {
+            color: #00b894;
+            margin-bottom: 25px;
+            font-size: 24px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #00b894;
+        }
+        
+        .section-title i {
+            margin-right: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #aaa;
+            font-weight: 600;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 15px;
+            background-color: #333;
+            border: 2px solid #444;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+        }
+        
+        .form-control:focus {
+            border-color: #00b894;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 184, 148, 0.2);
+        }
+        
+        .currency-input {
+            position: relative;
+        }
+        
+        .currency-input .currency-symbol {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #00b894;
+            font-weight: 600;
+        }
+        
+        .currency-input input {
+            padding-left: 40px;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            background: linear-gradient(to right, #00b894, #009cde);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 184, 148, 0.3);
+        }
+        
+        .btn-generate {
+            background: linear-gradient(to right, #ff6b6b, #ff8e53);
+        }
+        
+        .btn-generate:hover {
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.3);
+        }
+        
+        .preview-container {
+            background-color: white;
+            color: #333;
+            border-radius: 10px;
+            padding: 30px;
+            min-height: 400px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .preview-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #00b894;
+        }
+        
+        .preview-header h2 {
+            color: #003087;
+            font-size: 28px;
+        }
+        
+        .preview-header p {
+            color: #666;
+        }
+        
+        .transaction-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .info-box {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #00b894;
+        }
+        
+        .info-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #003087;
+        }
+        
+        .details-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .details-table td {
+            padding: 12px 0;
+            border-bottom: 1px dashed #ddd;
+        }
+        
+        .details-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .detail-value {
+            color: #333;
+            font-weight: 600;
+            text-align: right;
+        }
+        
+        .preview-footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            background-color: #00b894;
+            color: white;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .form-section, .preview-section {
+                padding: 20px;
+            }
+            
+            .transaction-info {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn {
+                padding: 12px 20px;
+                font-size: 16px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .section-title {
+                font-size: 20px;
+            }
+            
+            .preview-header h2 {
+                font-size: 22px;
+            }
+            
+            .info-value {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-calculator"></i> Gestion Transactions <i class="fas fa-file-pdf"></i></h1>
+            <p>Créez et générez des reçus PDF pour vos clients</p>
+        </div>
+        
+        <div class="main-content">
+            <!-- Section Formulaire -->
+            <div class="form-section">
+                <h2 class="section-title"><i class="fas fa-user-edit"></i> Informations Client</h2>
+                
+                <div class="form-group">
+                    <label for="clientName">Nom complet du client</label>
+                    <input type="text" id="clientName" class="form-control" placeholder="Ex: Jean Dupont" value="Jean Dupont">
+                </div>
+                
+                <div class="form-group">
+                    <label for="clientPhone">Numéro de téléphone</label>
+                    <input type="text" id="clientPhone" class="form-control" placeholder="Ex: +225 01 23 45 67 89" value="+225 01 23 45 67 89">
+                </div>
+                
+                <div class="form-group">
+                    <label for="paymentMethod">Méthode de paiement</label>
+                    <select id="paymentMethod" class="form-control">
+                        <option value="Orange Money">Orange Money</option>
+                        <option value="Moov Money">Moov Money</option>
+                        <option value="MTN Mobile Money">MTN Mobile Money</option>
+                        <option value="Wave">Wave</option>
+                    </select>
+                </div>
+                
+                <h2 class="section-title" style="margin-top: 40px;"><i class="fas fa-money-bill-wave"></i> Montants</h2>
+                
+                <div class="form-group">
+                    <label for="amountUsd">Montant PayPal ($)</label>
+                    <div class="currency-input">
+                        <span class="currency-symbol">$</span>
+                        <input type="number" id="amountUsd" class="form-control" min="1" max="10000" step="0.01" value="14.60">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="amountEur">Montant équivalent (€)</label>
+                    <div class="currency-input">
+                        <span class="currency-symbol">€</span>
+                        <input type="number" id="amountEur" class="form-control" value="12.00" readonly>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="amountCfa">Montant reçu (F CFA)</label>
+                    <div class="currency-input">
+                        <span class="currency-symbol">F</span>
+                        <input type="number" id="amountCfa" class="form-control" value="6200" readonly>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="transactionFees">Frais de transaction ($)</label>
+                    <div class="currency-input">
+                        <span class="currency-symbol">$</span>
+                        <input type="number" id="transactionFees" class="form-control" value="3.53" readonly>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reference">Référence transaction</label>
+                    <input type="text" id="reference" class="form-control" value="TRX-2024-001245">
+                </div>
+                
+                <button class="btn btn-calculate" onclick="calculateAmounts()">
+                    <i class="fas fa-calculator"></i> Calculer automatiquement
+                </button>
+                
+                <button class="btn btn-generate" onclick="generatePDF()">
+                    <i class="fas fa-file-pdf"></i> Générer le PDF
+                </button>
+            </div>
+            
+            <!-- Section Aperçu -->
+            <div class="preview-section">
+                <h2 class="section-title"><i class="fas fa-eye"></i> Aperçu du Reçu</h2>
+                
+                <div class="preview-container" id="receiptPreview">
+                    <div class="preview-header">
+                        <h2>REÇU DE TRANSACTION</h2>
+                        <p>Transfert PayPal → Mobile Money</p>
+                        <div class="status-badge">TRANSACTION EFFECTUÉE</div>
+                    </div>
+                    
+                    <div class="transaction-info">
+                        <div class="info-box">
+                            <div class="info-label">CLIENT</div>
+                            <div class="info-value" id="previewClient">Jean Dupont</div>
+                        </div>
+                        
+                        <div class="info-box">
+                            <div class="info-label">TÉLÉPHONE</div>
+                            <div class="info-value" id="previewPhone">+225 01 23 45 67 89</div>
+                        </div>
+                        
+                        <div class="info-box">
+                            <div class="info-label">MONTANT PAYPAL</div>
+                            <div class="info-value" id="previewAmountUsd">14.60 $</div>
+                        </div>
+                        
+                        <div class="info-box">
+                            <div class="info-label">MONTANT REÇU</div>
+                            <div class="info-value" id="previewAmountCfa">6 200 F CFA</div>
+                        </div>
+                    </div>
+                    
+                    <table class="details-table">
+                        <tr>
+                            <td class="detail-label">Date de transaction</td>
+                            <td class="detail-value" id="previewDate">20 Mars 2024</td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">Heure</td>
+                            <td class="detail-value" id="previewTime">14:30</td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">Référence</td>
+                            <td class="detail-value" id="previewRef">TRX-2024-001245</td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">Méthode de paiement</td>
+                            <td class="detail-value" id="previewMethod">Orange Money</td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">Montant en euros</td>
+                            <td class="detail-value" id="previewAmountEur">12.00 €</td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">Frais de transaction</td>
+                            <td class="detail-value" id="previewFees">3.53 $ (24.2%)</td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">Taux PayPal USD/EUR</td>
+                            <td class="detail-value">1$ = 0.822€</td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">Taux effectif USD/XOF</td>
+                            <td class="detail-value">1$ = 424.66 F CFA</td>
+                        </tr>
+                    </table>
+                    
+                    <div class="preview-footer">
+                        <p>Transfert Pro • Service de retrait PayPal vers Mobile Money</p>
+                        <p>Email: contact@transfertpro.com • Support: +225 01 23 45 67 89</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constantes de calcul
+        const PAYPAL_RATE = 0.822; // 1$ = 0.822€
+        const GLOBAL_RATE_CFA_PER_EUR = 516.60; // 1€ = 516.60 F CFA
+        const EXAMPLE_FEES_PERCENTAGE = 24.2; // Pourcentage de frais
+        
+        // Éléments de formulaire
+        const clientNameInput = document.getElementById('clientName');
+        const clientPhoneInput = document.getElementById('clientPhone');
+        const paymentMethodSelect = document.getElementById('paymentMethod');
+        const amountUsdInput = document.getElementById('amountUsd');
+        const amountEurInput = document.getElementById('amountEur');
+        const amountCfaInput = document.getElementById('amountCfa');
+        const transactionFeesInput = document.getElementById('transactionFees');
+        const referenceInput = document.getElementById('reference');
+        
+        // Éléments d'aperçu
+        const previewClient = document.getElementById('previewClient');
+        const previewPhone = document.getElementById('previewPhone');
+        const previewAmountUsd = document.getElementById('previewAmountUsd');
+        const previewAmountCfa = document.getElementById('previewAmountCfa');
+        const previewDate = document.getElementById('previewDate');
+        const previewTime = document.getElementById('previewTime');
+        const previewRef = document.getElementById('previewRef');
+        const previewMethod = document.getElementById('previewMethod');
+        const previewAmountEur = document.getElementById('previewAmountEur');
+        const previewFees = document.getElementById('previewFees');
+        
+        // Fonction pour mettre à jour la date et heure
+        function updateDateTime() {
+            const now = new Date();
+            const optionsDate = { day: 'numeric', month: 'long', year: 'numeric' };
+            const optionsTime = { hour: '2-digit', minute: '2-digit' };
+            
+            previewDate.textContent = now.toLocaleDateString('fr-FR', optionsDate);
+            previewTime.textContent = now.toLocaleTimeString('fr-FR', optionsTime);
+        }
+        
+        // Fonction pour générer une référence
+        function generateReference() {
+            const prefix = 'TRX';
+            const year = new Date().getFullYear();
+            const randomNum = Math.floor(100000 + Math.random() * 900000);
+            return `${prefix}-${year}-${randomNum}`;
+        }
+        
+        // Fonction de calcul des montants
+        function calculateAmounts() {
+            const amountUsd = parseFloat(amountUsdInput.value) || 0;
+            
+            // Calculs basés sur vos données
+            const amountEur = amountUsd * PAYPAL_RATE;
+            const feesUsd = amountUsd * (EXAMPLE_FEES_PERCENTAGE / 100);
+            const amountCfa = amountEur * GLOBAL_RATE_CFA_PER_EUR;
+            
+            // Mettre à jour les champs
+            amountEurInput.value = amountEur.toFixed(2);
+            transactionFeesInput.value = feesUsd.toFixed(2);
+            amountCfaInput.value = Math.round(amountCfa);
+            
+            // Mettre à jour l'aperçu
+            updatePreview();
+        }
+        
+        // Fonction pour mettre à jour l'aperçu
+        function updatePreview() {
+            // Récupérer les valeurs
+            const clientName = clientNameInput.value || "Non spécifié";
+            const clientPhone = clientPhoneInput.value || "Non spécifié";
+            const amountUsd = parseFloat(amountUsdInput.value) || 0;
+            const amountEur = parseFloat(amountEurInput.value) || 0;
+            const amountCfa = parseFloat(amountCfaInput.value) || 0;
+            const feesUsd = parseFloat(transactionFeesInput.value) || 0;
+            const paymentMethod = paymentMethodSelect.value;
+            const reference = referenceInput.value;
+            
+            // Calculer le pourcentage de frais
+            const feesPercentage = amountUsd > 0 ? ((feesUsd / amountUsd) * 100).toFixed(1) : "0.0";
+            
+            // Formater les nombres
+            const formatNumber = (num, decimals = 2) => {
+                return num.toFixed(decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+            };
+            
+            const formatInteger = (num) => {
+                return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+            };
+            
+            // Mettre à jour l'aperçu
+            previewClient.textContent = clientName;
+            previewPhone.textContent = clientPhone;
+            previewAmountUsd.textContent = formatNumber(amountUsd, 2) + ' $';
+            previewAmountCfa.textContent = formatInteger(amountCfa) + ' F CFA';
+            previewRef.textContent = reference;
+            previewMethod.textContent = paymentMethod;
+            previewAmountEur.textContent = formatNumber(amountEur, 2) + ' €';
+            previewFees.textContent = `${formatNumber(feesUsd, 2)} $ (${feesPercentage}%)`;
+        }
+        
+        // Fonction pour générer le PDF
+        async function generatePDF() {
+            try {
+                // Mettre à jour l'aperçu avant de générer le PDF
+                updatePreview();
+                updateDateTime();
+                
+                // Attendre que le DOM soit mis à jour
+                await new Promise(resolve => setTimeout(resolve, 100));
+                
+                // Capturer le contenu de l'aperçu
+                const element = document.getElementById('receiptPreview');
+                
+                // Utiliser html2canvas pour capturer l'élément
+                const canvas = await html2canvas(element, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+                
+                // Créer le PDF
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                // Dimensions du PDF
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                
+                // Dimensions de l'image
+                const imgWidth = pdfWidth - 20; // Marges de 10mm de chaque côté
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                
+                // Convertir le canvas en image
+                const imgData = canvas.toDataURL('image/png');
+                
+                // Ajouter l'image au PDF
+                pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+                
+                // Télécharger le PDF
+                const fileName = `Reçu_${clientNameInput.value.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
+                pdf.save(fileName);
+                
+                // Afficher un message de confirmation
+                alert('PDF généré avec succès !');
+                
+            } catch (error) {
+                console.error('Erreur lors de la génération du PDF:', error);
+                alert('Une erreur est survenue lors de la génération du PDF.');
+            }
+        }
+        
+        // Événements
+        clientNameInput.addEventListener('input', updatePreview);
+        clientPhoneInput.addEventListener('input', updatePreview);
+        paymentMethodSelect.addEventListener('change', updatePreview);
+        amountUsdInput.addEventListener('input', calculateAmounts);
+        referenceInput.addEventListener('input', updatePreview);
+        
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            // Générer une référence par défaut
+            referenceInput.value = generateReference();
+            
+            // Mettre à jour la date et heure
+            updateDateTime();
+            
+            // Calculer les montants initiaux
+            calculateAmounts();
+            
+            // Mettre à jour l'aperçu
+            updatePreview();
+        });
+    </script>
+</body>
+</html>
